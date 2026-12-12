@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link Desk — Personal Web Checker</title>
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --bg-glow-1: rgba(245, 158, 11, 0.10);
+      --bg-glow-2: rgba(99, 102, 241, 0.08);
+      --surface: #141720;
+      --surface-elevated: #1a1e2a;
+      --surface-hover: #212636;
+      --border: #252b3b;
+      --border-soft: rgba(255, 255, 255, 0.07);
+      --text: #f3f4f6;
+      --text-soft: #cbd5e1;
+      --text-muted: #8b95a7;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-ink: #14110b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-ring: rgba(245, 158, 11, 0.25);
+      --ok-bg: rgba(16, 185, 129, 0.11);
+      --ok-border: rgba(16, 185, 129, 0.32);
+      --ok-text: #6ee7b7;
+      --ok-dot: #10b981;
+      --err-bg: rgba(244, 63, 94, 0.11);
+      --err-border: rgba(244, 63, 94, 0.34);
+      --err-text: #fda4af;
+      --err-dot: #f43f5e;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(640px 340px at 15% -5%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(560px 360px at 90% 5%, var(--bg-glow-2), transparent 70%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 40px 18px 72px;
+      line-height: 1.55;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .greeting-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .shortcut-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      margin-top: 6px;
+    }
+
+    kbd {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    /* Input form */
+    .input-shell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 6px 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-shell:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .input-prefix {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .input-shell input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 4px;
+      font-size: 15px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input-shell input::placeholder {
+      color: #5c667a;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--accent-ink);
+      transition: background 0.15s, opacity 0.15s, transform 0.06s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-subtle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-elevated);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: #364057;
+      color: var(--text);
+    }
+
+    .btn-subtle:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .form-footer code {
+      font-family: var(--mono);
+      color: var(--text-soft);
+      background: var(--surface-elevated);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(20, 17, 11, 0.25);
+      border-top-color: var(--accent-ink);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .btn.loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Result banner */
+    .result-card {
+      display: none;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      animation: fadeSlide 0.18s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card.visible {
+      display: block;
+    }
+
+    .result-card.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .result-card.err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .result-card.ok .status-pill { color: var(--ok-text); }
+    .result-card.err .status-pill { color: var(--err-text); }
+
+    .result-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot.ok {
+      background: var(--ok-dot);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
+    }
+
+    .dot.err {
+      background: var(--err-dot);
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
+    }
+
+    .dot.idle {
+      background: #475569;
+    }
+
+    .latency {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      background: rgba(12, 14, 19, 0.55);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      font-size: 13.5px;
+    }
+
+    .meta-item {
+      background: rgba(12, 14, 19, 0.52);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      overflow: hidden;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      font-family: var(--mono);
+      font-size: 13px;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .meta-value a {
+      color: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    .meta-value a:hover {
+      text-decoration: underline;
+    }
+
+    .error-detail {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(12, 14, 19, 0.65);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      word-break: break-word;
+    }
+
+    /* Section headers */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 6px;
+      font-weight: 400;
+    }
+
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Pinned favorites */
+    .pins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+    }
+
+    .pin-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+      text-align: left;
+      position: relative;
+    }
+
+    .pin-tile:hover {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+
+    .pin-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pin-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pin-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pin-remove {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 5px;
+      opacity: 0.65;
+      transition: opacity 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .pin-remove:hover {
+      opacity: 1;
+      color: var(--err-text);
+      background: rgba(244, 63, 94, 0.14);
+    }
+
+    .pin-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* History list */
+    .empty-state {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 18px 8px 10px;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.15s;
+    }
+
+    .history-item:hover {
+      border-color: #333c52;
+    }
+
+    .history-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-url {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .history-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: #5c667a;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      header {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .shortcut-pill {
+        display: none;
+      }
+      .input-shell {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px;
+      }
+      .input-prefix {
+        display: none;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <div class="greeting-row">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="greeting-text">Welcome back</span>
+        </div>
+        <h1>Link Desk</h1>
+        <p class="subtitle">Your personal dark-mode corner to check if a site is awake and responding.</p>
+      </div>
+      <div class="shortcut-pill" title="Press slash to focus the URL box">
+        <span>Focus</span>
+        <kbd>/</kbd>
+      </div>
+    </header>
+
+    <section class="card">
+      <form id="check-form" novalidate>
+        <div class="input-shell">
+          <span class="input-prefix">URL</span>
+          <input
+            id="url-input"
+            type="text"
+            name="url"
+            placeholder="Drop a link here… e.g. github.com or localhost:8080"
+            autocomplete="url"
+            aria-label="Website URL to check"
+            required
+          />
+          <button id="submit-btn" class="btn" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-label">Ping It</span>
+          </button>
+        </div>
+        <div class="form-footer">
+          <span>No scheme? I'll add <code>https://</code> for you (5s timeout).</span>
+          <button id="pin-input-btn" class="btn-subtle" type="button">+ Pin current URL</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="result-card" class="result-card" aria-live="polite">
+      <div class="result-header">
+        <div class="status-pill">
+          <span id="result-dot" class="dot"></span>
+          <span id="result-title"></span>
+        </div>
+        <div class="result-actions">
+          <button id="result-pin-btn" class="btn-subtle" type="button" hidden>Pin site</button>
+          <span id="result-latency" class="latency"></span>
+        </div>
+      </div>
+      <div class="meta-grid" id="result-meta"></div>
+      <div id="result-error" class="error-detail" hidden></div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">
+          My Pinned Sites
+          <span id="pins-count" class="section-sub"></span>
+        </h2>
+        <div class="section-actions">
+          <button id="check-all-pins" class="btn-subtle" type="button">Check all</button>
+        </div>
+      </div>
+      <p id="pins-empty" class="empty-state" hidden>No pinned sites yet. Check any link and pin it here for one-click checks.</p>
+      <div id="pins-grid" class="pins-grid"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">Recent Checks</h2>
+        <button id="clear-history" class="btn-subtle" type="button" hidden>Clear log</button>
+      </div>
+      <p id="history-empty" class="empty-state">Nothing checked yet — drop a link above or click one of your pinned sites.</p>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+
+    <footer>Running locally in Rust · web_checker</footer>
+  </main>
+
+  <script>
+    const HISTORY_KEY = "web_checker_history_v1";
+    const PINS_KEY = "web_checker_pins_v1";
+    const MAX_HISTORY = 20;
+
+    const DEFAULT_PINS = [
+      { url: "https://www.google.com/", label: "Google" },
+      { url: "https://github.com/", label: "GitHub" },
+      { url: "https://example.com/", label: "Example.com" }
+    ];
+
+    const greetingText = document.getElementById("greeting-text");
+    const form = document.getElementById("check-form");
+    const urlInput = document.getElementById("url-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const btnLabel = submitBtn.querySelector(".btn-label");
+    const pinInputBtn = document.getElementById("pin-input-btn");
+
+    const resultCard = document.getElementById("result-card");
+    const resultDot = document.getElementById("result-dot");
+    const resultTitle = document.getElementById("result-title");
+    const resultLatency = document.getElementById("result-latency");
+    const resultMeta = document.getElementById("result-meta");
+    const resultError = document.getElementById("result-error");
+    const resultPinBtn = document.getElementById("result-pin-btn");
+
+    const pinsGrid = document.getElementById("pins-grid");
+    const pinsEmpty = document.getElementById("pins-empty");
+    const pinsCount = document.getElementById("pins-count");
+    const checkAllPinsBtn = document.getElementById("check-all-pins");
+
+    const historyList = document.getElementById("history-list");
+    const historyEmpty = document.getElementById("history-empty");
+    const clearHistoryBtn = document.getElementById("clear-history");
+
+    let history = loadJson(HISTORY_KEY, []);
+    let pins = loadPins();
+    let pinStatusMap = new Map();
+    let lastCheckedUrl = "";
+
+    setGreeting();
+    renderPins();
+    renderHistory();
+
+    function setGreeting() {
+      const hour = new Date().getHours();
+      let text = "Good evening — ready to check a link";
+      if (hour >= 5 && hour < 12) {
+        text = "Good morning — ready to check a link";
+      } else if (hour >= 12 && hour < 18) {
+        text = "Good afternoon — ready to check a link";
+      } else if (hour >= 0 && hour < 5) {
+        text = "Burning the midnight oil — ready to check a link";
+      }
+      greetingText.textContent = text;
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : fallback;
+        return Array.isArray(parsed) ? parsed : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function loadPins() {
+      try {
+        const raw = localStorage.getItem(PINS_KEY);
+        if (raw === null) return [...DEFAULT_PINS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_PINS];
+      } catch {
+        return [...DEFAULT_PINS];
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function normalizeDisplayUrl(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return "";
+      return trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+    }
+
+    function labelFromUrl(rawUrl) {
+      try {
+        const u = new URL(normalizeDisplayUrl(rawUrl));
+        const host = u.hostname.replace(/^www\./, "");
+        return u.pathname && u.pathname !== "/" ? `${host}${u.pathname}` : host;
+      } catch {
+        return rawUrl;
+      }
+    }
+
+    function isPinned(url) {
+      const target = normalizeDisplayUrl(url).replace(/\/$/, "");
+      return pins.some((p) => normalizeDisplayUrl(p.url).replace(/\/$/, "") === target);
+    }
+
+    function addPin(rawUrl) {
+      const normalized = normalizeDisplayUrl(rawUrl);
+      if (!normalized || isPinned(normalized)) return;
+      pins.unshift({ url: normalized, label: labelFromUrl(normalized) });
+      saveJson(PINS_KEY, pins);
+      renderPins();
+      updateResultPinButton();
+    }
+
+    function removePin(url) {
+      const target = normalizeDisplayUrl(url).replace(/\/$/, "");
+      pins = pins.filter((p) => normalizeDisplayUrl(p.url).replace(/\/$/, "") !== target);
+      saveJson(PINS_KEY, pins);
+      renderPins();
+      updateResultPinButton();
+    }
+
+    function setLoading(loading) {
+      submitBtn.disabled = loading;
+      submitBtn.classList.toggle("loading", loading);
+      btnLabel.textContent = loading ? "Checking…" : "Ping It";
+    }
+
+    function updateResultPinButton() {
+      if (!lastCheckedUrl) {
+        resultPinBtn.hidden = true;
+        return;
+      }
+      resultPinBtn.hidden = false;
+      resultPinBtn.textContent = isPinned(lastCheckedUrl) ? "Pinned ✓" : "+ Pin site";
+    }
+
+    function addMetaItem(label, value, isLink = false) {
+      const item = document.createElement("div");
+      item.className = "meta-item";
+
+      const labelEl = document.createElement("div");
+      labelEl.className = "meta-label";
+      labelEl.textContent = label;
+
+      const valueEl = document.createElement("div");
+      valueEl.className = "meta-value";
+      if (isLink && (value.startsWith("http://") || value.startsWith("https://"))) {
+        const a = document.createElement("a");
+        a.href = value;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = value;
+        valueEl.appendChild(a);
+      } else {
+        valueEl.textContent = value;
+      }
+
+      item.appendChild(labelEl);
+      item.appendChild(valueEl);
+      resultMeta.appendChild(item);
+    }
+
+    function renderResult(data) {
+      resultCard.classList.remove("ok", "err");
+      resultCard.classList.add("visible", data.reachable ? "ok" : "err");
+
+      resultDot.className = "dot " + (data.reachable ? "ok" : "err");
+      resultTitle.textContent = data.reachable ? "Loud & clear — site is up" : "Couldn't reach this site";
+      resultLatency.textContent = typeof data.elapsed_ms === "number" ? `${data.elapsed_ms} ms` : "—";
+
+      lastCheckedUrl = data.url && (data.url.startsWith("http://") || data.url.startsWith("https://"))
+        ? data.url
+        : "";
+      updateResultPinButton();
+
+      resultMeta.innerHTML = "";
+      addMetaItem("Checked URL", data.url || urlInput.value.trim(), true);
+      addMetaItem("HTTP Status", data.status_text || (data.status ? String(data.status) : "No response"));
+      if (data.final_url && data.final_url !== data.url) {
+        addMetaItem("Redirected To", data.final_url, true);
+      }
+
+      if (data.error) {
+        resultError.textContent = data.error;
+        resultError.hidden = false;
+      } else {
+        resultError.textContent = "";
+        resultError.hidden = true;
+      }
+    }
+
+    function renderPins() {
+      pinsGrid.innerHTML = "";
+      pinsEmpty.hidden = pins.length > 0;
+      checkAllPinsBtn.hidden = pins.length === 0;
+      pinsCount.textContent = pins.length > 0 ? `(${pins.length})` : "";
+
+      for (const pin of pins) {
+        const key = normalizeDisplayUrl(pin.url).replace(/\/$/, "");
+        const state = pinStatusMap.get(key);
+
+        const tile = document.createElement("div");
+        tile.className = "pin-tile";
+        tile.setAttribute("role", "button");
+        tile.tabIndex = 0;
+
+        const top = document.createElement("div");
+        top.className = "pin-top";
+
+        const nameWrap = document.createElement("div");
+        nameWrap.className = "pin-name-wrap";
+
+        const dot = document.createElement("span");
+        dot.className = "dot " + (state ? (state.reachable ? "ok" : "err") : "idle");
+
+        const label = document.createElement("span");
+        label.className = "pin-label";
+        label.textContent = pin.label || labelFromUrl(pin.url);
+        label.title = pin.url;
+
+        nameWrap.appendChild(dot);
+        nameWrap.appendChild(label);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "pin-remove";
+        removeBtn.textContent = "×";
+        removeBtn.title = "Unpin site";
+        removeBtn.setAttribute("aria-label", `Remove ${pin.label} from pinned sites`);
+        removeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removePin(pin.url);
+        });
+
+        top.appendChild(nameWrap);
+        top.appendChild(removeBtn);
+
+        const meta = document.createElement("div");
+        meta.className = "pin-meta";
+        if (state && state.loading) {
+          meta.textContent = "Checking…";
+        } else if (state) {
+          const st = state.status ? `HTTP ${state.status}` : "Unreachable";
+          meta.textContent = `${st} · ${state.elapsed_ms} ms`;
+        } else {
+          meta.textContent = pin.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+        }
+
+        tile.appendChild(top);
+        tile.appendChild(meta);
+
+        const trigger = () => {
+          urlInput.value = pin.url;
+          runCheck(pin.url);
+        };
+        tile.addEventListener("click", trigger);
+        tile.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            trigger();
+          }
+        });
+
+        pinsGrid.appendChild(tile);
+      }
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      historyEmpty.hidden = history.length > 0;
+      clearHistoryBtn.hidden = history.length === 0;
+
+      for (const entry of history) {
+        const li = document.createElement("li");
+        li.className = "history-item";
+
+        const left = document.createElement("div");
+        left.className = "history-left";
+
+        const dot = document.createElement("span");
+        dot.className = "dot " + (entry.reachable ? "ok" : "err");
+
+        const info = document.createElement("div");
+        info.className = "history-info";
+
+        const urlEl = document.createElement("div");
+        urlEl.className = "history-url";
+        urlEl.textContent = entry.url;
+        urlEl.title = entry.url;
+
+        const subEl = document.createElement("div");
+        subEl.className = "history-sub";
+        const statusPart = entry.status_text || (entry.reachable ? "OK" : "Error");
+        const timePart = typeof entry.elapsed_ms === "number" ? `${entry.elapsed_ms} ms` : "";
+        subEl.textContent = [statusPart, timePart, entry.checked_at].filter(Boolean).join(" · ");
+
+        info.appendChild(urlEl);
+        info.appendChild(subEl);
+        left.appendChild(dot);
+        left.appendChild(info);
+
+        const btns = document.createElement("div");
+        btns.className = "history-btns";
+
+        if (!isPinned(entry.url)) {
+          const pinBtn = document.createElement("button");
+          pinBtn.type = "button";
+          pinBtn.className = "btn-subtle";
+          pinBtn.textContent = "Pin";
+          pinBtn.addEventListener("click", () => {
+            addPin(entry.url);
+            renderHistory();
+          });
+          btns.appendChild(pinBtn);
+        }
+
+        const recheckBtn = document.createElement("button");
+        recheckBtn.type = "button";
+        recheckBtn.className = "btn-subtle";
+        recheckBtn.textContent = "Recheck";
+        recheckBtn.addEventListener("click", () => {
+          urlInput.value = entry.url;
+          runCheck(entry.url);
+        });
+        btns.appendChild(recheckBtn);
+
+        li.appendChild(left);
+        li.appendChild(btns);
+        historyList.appendChild(li);
+      }
+    }
+
+    async function fetchCheck(trimmed) {
+      const res = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed })
+      });
+      return res.json();
+    }
+
+    function recordResult(data) {
+      if (!data.url) return;
+      const key = normalizeDisplayUrl(data.url).replace(/\/$/, "");
+      pinStatusMap.set(key, data);
+
+      const timestamp = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      history = [
+        { ...data, checked_at: timestamp },
+        ...history.filter((h) => h.url !== data.url)
+      ].slice(0, MAX_HISTORY);
+      saveJson(HISTORY_KEY, history);
+      renderPins();
+      renderHistory();
+    }
+
+    async function runCheck(rawUrl) {
+      const trimmed = rawUrl.trim();
+      if (!trimmed) {
+        renderResult({
+          url: "",
+          reachable: false,
+          status: null,
+          status_text: "Invalid input",
+          elapsed_ms: 0,
+          error: "Drop a URL into the box first so I know what to check."
+        });
+        urlInput.focus();
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const data = await fetchCheck(trimmed);
+        renderResult(data);
+        recordResult(data);
+      } catch (err) {
+        renderResult({
+          url: trimmed,
+          reachable: false,
+          status: null,
+          status_text: "Request failed",
+          elapsed_ms: 0,
+          error: `Could not reach the local web_checker server: ${err.message}`
+        });
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runCheck(urlInput.value);
+    });
+
+    pinInputBtn.addEventListener("click", () => {
+      const val = urlInput.value.trim();
+      if (!val) {
+        urlInput.focus();
+        return;
+      }
+      addPin(val);
+      renderHistory();
+    });
+
+    resultPinBtn.addEventListener("click", () => {
+      if (!lastCheckedUrl) return;
+      if (isPinned(lastCheckedUrl)) {
+        removePin(lastCheckedUrl);
+      } else {
+        addPin(lastCheckedUrl);
+      }
+      renderHistory();
+    });
+
+    checkAllPinsBtn.addEventListener("click", async () => {
+      if (pins.length === 0) return;
+      checkAllPinsBtn.disabled = true;
+      checkAllPinsBtn.textContent = "Checking all…";
+
+      for (const pin of pins) {
+        const key = normalizeDisplayUrl(pin.url).replace(/\/$/, "");
+        pinStatusMap.set(key, { loading: true });
+      }
+      renderPins();
+
+      await Promise.all(
+        pins.map(async (pin) => {
+          try {
+            const data = await fetchCheck(pin.url);
+            recordResult(data);
+          } catch (err) {
+            recordResult({
+              url: pin.url,
+              reachable: false,
+              status: null,
+              status_text: "Request failed",
+              elapsed_ms: 0,
+              error: err.message
+            });
+          }
+        })
+      );
+
+      checkAllPinsBtn.disabled = false;
+      checkAllPinsBtn.textContent = "Check all";
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history = [];
+      saveJson(HISTORY_KEY, history);
+      renderHistory();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== urlInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        urlInput.focus();
+        urlInput.select();
+      }
+    });
+  </script>
+</body>
+</html>
