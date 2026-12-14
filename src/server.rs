@@ -1,101 +1,12 @@
-use crate::checker::{check_url, CheckResult};
-use hyper::body::HttpBody;
+use crate::rest;
 use hyper::header;
 use hyper::service::{make_service_fn, service_fn};
 use hyper::{Body, Method, Request, Response, Server, StatusCode};
 use reqwest::Client;
-use serde::{Deserialize, Serialize};
 use std::convert::Infallible;
 use std::net::SocketAddr;
 
 const INDEX_HTML: &str = include_str!("index.html");
-const MAX_BODY_BYTES: usize = 8 * 1024;
-
-#[derive(Debug, Deserialize)]
-struct CheckRequest {
-    url: String,
-}
-
-fn json_response<T: Serialize>(status: StatusCode, payload: &T) -> Response<Body> {
-    let body = serde_json::to_string(payload)
-        .unwrap_or_else(|_| r#"{"error":"Serialization error"}"#.to_string());
-
-    Response::builder()
-        .status(status)
-        .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
-        .header(header::CACHE_CONTROL, "no-store")
-        .body(Body::from(body))
-        .unwrap()
-}
-
-fn error_result(status_text: &str, error: String) -> CheckResult {
-    CheckResult {
-        url: String::new(),
-        final_url: None,
-        reachable: false,
-        status: None,
-        status_text: Some(status_text.to_string()),
-        elapsed_ms: 0,
-        error: Some(error),
-    }
-}
-
-async fn read_limited_body(mut body: Body, limit: usize) -> Result<Vec<u8>, String> {
-    let mut bytes = Vec::new();
-    while let Some(chunk) = body.data().await {
-        let chunk = chunk.map_err(|e| format!("Failed to read request body: {}", e))?;
-        if bytes.len() + chunk.len() > limit {
-            return Err("Request body too large.".to_string());
-        }
-        bytes.extend_from_slice(&chunk);
-    }
-    Ok(bytes)
-}
-
-async fn handle_post_check(body: Body, client: &Client) -> Response<Body> {
-    let bytes = match read_limited_body(body, MAX_BODY_BYTES).await {
-        Ok(b) => b,
-        Err(err) => {
-            return json_response(
-                StatusCode::PAYLOAD_TOO_LARGE,
-                &error_result("Payload Too Large", err),
-            );
-        }
-    };
-
-    let payload = match serde_json::from_slice::<CheckRequest>(&bytes) {
-        Ok(p) => p,
-        Err(e) => {
-            return json_response(
-                StatusCode::BAD_REQUEST,
-                &error_result("Bad Request", format!("Invalid JSON payload: {}", e)),
-            );
-        }
-    };
-
-    let result = check_url(client, &payload.url).await;
-    let status = if result.is_invalid_url() {
-        StatusCode::BAD_REQUEST
-    } else {
-        StatusCode::OK
-    };
-    json_response(status, &result)
-}
-
-async fn handle_get_check(query: Option<&str>, client: &Client) -> Response<Body> {
-    let url_param = url::form_urlencoded::parse(query.unwrap_or("").as_bytes())
-        .find(|(k, _)| k == "url")
-        .map(|(_, v)| v.into_owned())
-        .unwrap_or_default();
-
-    let result = check_url(client, &url_param).await;
-    let status = if result.is_invalid_url() {
-        StatusCode::BAD_REQUEST
-    } else {
-        StatusCode::OK
-    };
-    json_response(status, &result)
-}
 
 pub async fn handle_request(
     req: Request<Body>,
@@ -108,18 +19,13 @@ pub async fn handle_request(
             .body(Body::from(INDEX_HTML))
             .unwrap(),
 
-        (&Method::GET, "/health") => {
-            json_response(StatusCode::OK, &serde_json::json!({ "status": "ok" }))
-        }
+        (&Method::GET, "/health") => rest::health_response(),
 
-        (&Method::POST, "/api/check") => handle_post_check(req.into_body(), &client).await,
+        (&Method::POST, "/api/check") => rest::handle_post_check(req.into_body(), &client).await,
 
-        (&Method::GET, "/api/check") => handle_get_check(req.uri().query(), &client).await,
+        (&Method::GET, "/api/check") => rest::handle_get_check(req.uri().query(), &client).await,
 
-        _ => json_response(
-            StatusCode::NOT_FOUND,
-            &serde_json::json!({ "error": "Not found" }),
-        ),
+        _ => rest::not_found_response(),
     };
 
     Ok(response)
@@ -129,11 +35,7 @@ pub async fn run_server(port: u16, client: Client) -> Result<(), String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let make_svc = make_service_fn(move |_| {
         let client = client.clone();
-        async move {
-            Ok::<_, Infallible>(service_fn(move |req| {
-                handle_request(req, client.clone())
-            }))
-        }
+        async move { Ok::<_, Infallible>(service_fn(move |req| handle_request(req, client.clone()))) }
     });
 
     let server = Server::try_bind(&addr)
@@ -149,7 +51,7 @@ pub async fn run_server(port: u16, client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checker::build_http_client;
+    use crate::checker::{build_http_client, CheckResult};
 
     #[test]
     fn web_routes_and_api_work_end_to_end() {

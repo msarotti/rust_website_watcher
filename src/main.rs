@@ -1,5 +1,6 @@
 mod checker;
 mod cli;
+mod rest;
 mod server;
 
 use crate::checker::build_http_client;
