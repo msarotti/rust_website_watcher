@@ -5,7 +5,9 @@ use hyper::service::{make_service_fn, service_fn};
 use hyper::{Body, Method, Request, Response, Server};
 use reqwest::Client;
 use std::convert::Infallible;
-use std::net::SocketAddr;
+use std::future::Future;
+use std::net::{IpAddr, SocketAddr};
+use std::task::Poll;
 
 const HOME_HTML: &str = include_str!("home.html");
 const NAV_JS: &str = include_str!("nav.js");
@@ -58,8 +60,39 @@ pub async fn handle_request(
     Ok(response)
 }
 
-pub async fn run_server(port: u16, client: Client) -> Result<(), String> {
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+async fn shutdown_signal() {
+    let mut ctrl_c = Box::pin(async {
+        let _ = tokio::signal::ctrl_c().await;
+    });
+
+    #[cfg(unix)]
+    let mut terminate = Box::pin(async {
+        if let Ok(mut sigterm) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            sigterm.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    });
+
+    #[cfg(not(unix))]
+    let mut terminate = Box::pin(std::future::pending::<()>());
+
+    std::future::poll_fn(|cx| {
+        if ctrl_c.as_mut().poll(cx).is_ready() || terminate.as_mut().poll(cx).is_ready() {
+            Poll::Ready(())
+        } else {
+            Poll::Pending
+        }
+    })
+    .await;
+
+    println!("Shutdown signal received, stopping server gracefully...");
+}
+
+pub async fn run_server(host: IpAddr, port: u16, client: Client) -> Result<(), String> {
+    let addr = SocketAddr::from((host, port));
     let make_svc = make_service_fn(move |_| {
         let client = client.clone();
         async move { Ok::<_, Infallible>(service_fn(move |req| handle_request(req, client.clone()))) }
@@ -67,12 +100,14 @@ pub async fn run_server(port: u16, client: Client) -> Result<(), String> {
 
     let server = Server::try_bind(&addr)
         .map_err(|e| format!("Failed to bind to {}: {}", addr, e))?
-        .serve(make_svc);
+        .serve(make_svc)
+        .with_graceful_shutdown(shutdown_signal());
 
-    println!("Home UI running at http://{}", addr);
-    println!("Web Checker UI running at http://{}/checker", addr);
-    println!("Fuel Prices UI running at http://{}/fuel", addr);
-    println!("Press Ctrl+C to stop.");
+    println!("Server listening on http://{}", addr);
+    println!("  Home:             http://{}/", addr);
+    println!("  Web Checker:      http://{}/checker", addr);
+    println!("  Fuel Prices:      http://{}/fuel", addr);
+    println!("  Health check:     http://{}/health", addr);
 
     server.await.map_err(|e| format!("Server error: {}", e))
 }
@@ -181,38 +216,6 @@ mod tests {
             assert!(!nav_str.contains("createElement(\"style\")"));
             assert!(nav_str.contains("\"/checker\""));
             assert!(nav_str.contains("\"/fuel\""));
-
-            // 1d. GET /assets/*.css serves all dedicated stylesheets
-            for css_route in [
-                "/assets/base.css",
-                "/assets/nav.css",
-                "/assets/home.css",
-                "/assets/checker.css",
-                "/assets/fuel.css",
-            ] {
-                let css_res = handle_request(
-                    Request::builder()
-                        .method(Method::GET)
-                        .uri(css_route)
-                        .body(Body::empty())
-                        .unwrap(),
-                    client.clone(),
-                )
-                .await
-                .unwrap();
-                assert_eq!(
-                    css_res.status(),
-                    StatusCode::OK,
-                    "failed route {}",
-                    css_route
-                );
-                assert_eq!(
-                    css_res.headers().get(header::CONTENT_TYPE).unwrap(),
-                    "text/css; charset=utf-8"
-                );
-                let css_bytes = hyper::body::to_bytes(css_res.into_body()).await.unwrap();
-                assert!(!css_bytes.is_empty(), "empty stylesheet {}", css_route);
-            }
 
             // 1d. GET /assets/*.css serves all dedicated stylesheets
             for css_route in [

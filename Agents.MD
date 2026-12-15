@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-`web_checker` is a lightweight, single-binary Rust local web server (`http://127.0.0.1:3000` by default) serving a unified dark-themed **Home** launcher (`/`) with direct access to:
+`web_checker` is a lightweight, single-binary Rust web server (`http://0.0.0.0:8080` by default, Cloud Run ready) serving a unified dark-themed **Home** launcher (`/`) with direct access to:
 
 - **Link Desk (`/checker`)**: A personal dark-themed browser interface to check whether an HTTP/HTTPS URL is reachable (HTTP `2xx` within a 5-second timeout), with pinned sites, batch checking, and recent check history.
 - **Prezzi Carburanti (`/fuel`)**: A dedicated, isolated module (`src/fuel/`) that fetches nearby Italian fuel prices based on a user-specified location (city, address, coordinates, or browser geolocation) using the official MIMIT Osservaprezzi Carburanti backend (`carburanti.mise.gov.it/ospzApi/search/zone`, powering `carburanti.mise.gov.it/ospzSearch`).
@@ -11,11 +11,12 @@
 
 ## 2. Repository Structure
 
-- `Cargo.toml` / `Cargo.lock` — Package manifest and lockfile (Rust edition 2021). Uses `reqwest`, `hyper` (`0.14`), `tokio`, `serde`, `serde_json`, and `url`.
-- `src/main.rs` — Thin entrypoint that wires modules (`rest`, `server`, plus feature modules via `#[path = "<feature>/src/mod.rs"]`), parses `--port` / `PORT` / `--help`, builds the Tokio runtime and shared `reqwest::Client`, and starts the web server.
+- `Cargo.toml` / `Cargo.lock` — Package manifest and lockfile (Rust edition 2021). Uses `reqwest` (`rustls-tls`, zero OpenSSL runtime dependency), `hyper` (`0.14`), `tokio` (including `signal` for graceful `SIGTERM` shutdown), `serde`, `serde_json`, and `url`, plus stripped thin-LTO `[profile.release]`.
+- `Dockerfile` / `.dockerignore` — Multi-stage container build (`rust:1-slim-bookworm` → `gcr.io/distroless/cc-debian12:nonroot`) ready for Google Cloud Run continuous deployment from GitHub.
+- `src/main.rs` — Thin entrypoint that wires modules (`rest`, `server`, plus feature modules via `#[path = "<feature>/src/mod.rs"]`), parses `HOST`/`--host` (default `0.0.0.0`), `PORT`/`--port` (default `8080`), and `--help`, builds the Tokio runtime and shared `reqwest::Client`, and starts the web server.
 - `src/rest.rs` — Pure, feature-agnostic shared REST helper layer:
   - Reusable HTTP helpers (`MAX_BODY_BYTES`, `json_response`, `json_error_response`, `html_response`, `js_response`, `css_response`, `read_limited_body`, `query_param`, `health_response`, `not_found_response`) shared across all feature modules.
-- `src/server.rs` — Async `hyper` HTTP/1 web server, central router (`handle_request`, `run_server`), embedded `home.html`, `nav.js`, and shared stylesheets (`styles/base.css`, `styles/nav.css`, `styles/home.css`), plus offline end-to-end route tests.
+- `src/server.rs` — Async `hyper` HTTP/1 web server with graceful `SIGTERM`/`SIGINT` shutdown, central router (`handle_request`, `run_server`), embedded `home.html`, `nav.js`, and shared stylesheets (`styles/base.css`, `styles/nav.css`, `styles/home.css`), plus offline end-to-end route tests.
 - `src/nav.js` — Shared, injectable navigation menu Web Component (`<app-nav>`) served at `/assets/nav.js`. Pure JS with zero embedded CSS (loads `/assets/nav.css` inside its Shadow DOM), single source of truth for `NAV_ITEMS`, automatic active-tab highlighting, and `slot="extra"`.
 - `src/home.html` — Pure semantic HTML Home launcher page served at `/` (links `/assets/base.css`, `/assets/home.css`, and `/assets/nav.js`).
 - `src/styles/` — Shared dedicated CSS stylesheets:
@@ -131,20 +132,24 @@ Response (`200 OK`):
 ## 4. Common Commands
 
 ```bash
-# Start the local web UI (Home: http://127.0.0.1:3000, Checker: /checker, Fuel: /fuel)
+# Start the web server (default: http://0.0.0.0:8080; Home: /, Checker: /checker, Fuel: /fuel)
 cargo run
 
-# Start on a custom port
-cargo run -- --port 8080
-PORT=8080 cargo run
+# Start on loopback / custom port for local development
+cargo run -- --host 127.0.0.1 --port 3000
+HOST=127.0.0.1 PORT=3000 cargo run
 
 # Build and run all tests (works offline using Cargo.lock)
 cargo build --offline
+cargo build --release --offline
 cargo test --offline
 
 # Format and lint
 cargo fmt --check
 cargo clippy --all-targets --offline -- -D warnings
+
+# Google Cloud Run deployment (one-time API enablement)
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
 ```
 
 ---
@@ -178,7 +183,7 @@ cargo clippy --all-targets --offline -- -D warnings
 2. **URL & Input Validation / Security**:
    - All URL-checker targets must pass through `normalize_url` before making outbound requests, permitting only `http` and `https` schemes.
    - Validate geographic coordinates (`lat` in `[-90, 90]`, `lng` in `[-180, 180]`, finite) and radius bounds (`1..=10` km) before calling upstream APIs.
-   - Bind the local dev server to `127.0.0.1` by default so it is not unintentionally exposed to external networks.
+   - Default bind address is `0.0.0.0:8080` (`HOST`/`PORT` env vars) for container / Cloud Run compatibility; pass `--host 127.0.0.1` or `HOST=127.0.0.1` when restricting to loopback locally.
 3. **Frontend Conventions (HTML, JS, CSS)**:
    - **No Inline or Embedded CSS**: Never put `<style>` tags in HTML files, `style="..."` inline attributes, or CSS strings inside `.js` files. Place shared theme tokens and reusable component styles in `src/styles/base.css`, navigation styles in `src/styles/nav.css`, and feature-specific styles in `src/<feature>/style/<feature>.css`.
    - Keep the **personal dark theme** (`color-scheme: dark`, `#0c0e13` background, `#141720` elevated surfaces, warm amber `#f59e0b` and emerald `#10b981` accents, monospace metadata, and subtle radial glow) consistent across all pages, with aligned `820px` main containers.
@@ -241,6 +246,12 @@ cargo clippy --all-targets --offline -- -D warnings
 7. **Removal of Legacy CLI Reachability Script (`src/cli.rs`, `src/main.rs`)**
    - Deleted `src/cli.rs` and removed the one-shot CLI URL reachability mode (`Mode::CliCheck` / `run_cli_check`).
    - Kept lightweight server startup option parsing (`--port`, `-p`, `PORT`, `--help`) directly in `src/main.rs` with unit tests, preserving the Home (`/`), Link Desk (`/checker`), and Prezzi Carburanti (`/fuel`) web pages unchanged.
+
+8. **Google Cloud Run Deployment Readiness (`Dockerfile`, `.dockerignore`, `Cargo.toml`, `src/main.rs`, `src/server.rs`)**
+   - Switched `reqwest` from OpenSSL (`native-tls`) to pure-Rust `rustls-tls` so the compiled binary runs natively on `gcr.io/distroless/cc-debian12:nonroot` without any system `libssl`/`libcrypto` runtime dependency.
+   - Added `[profile.release]` (`lto = "thin"`, `codegen-units = 1`, `strip = true`) to minimize release binary size, container storage, and cold start latency.
+   - Updated `src/main.rs` and `src/server.rs` to bind `0.0.0.0:$PORT` (default `8080`, configurable via `HOST`/`PORT` env vars or `--host`/`--port` flags) and handle graceful shutdown on `SIGTERM` and `SIGINT` (`tokio::signal`).
+   - Added a multi-stage `Dockerfile` (`rust:1-slim-bookworm` matching Debian 12 glibc → `gcr.io/distroless/cc-debian12:nonroot`) with dependency layer caching and `.dockerignore` excluding `target/` and `.git/`.
 
 ### Standard Process for Implementing New Feature Pages/Modules
 
