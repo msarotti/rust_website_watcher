@@ -232,7 +232,12 @@ mod tests {
                 )
                 .await
                 .unwrap();
-                assert_eq!(css_res.status(), StatusCode::OK, "failed route {}", css_route);
+                assert_eq!(
+                    css_res.status(),
+                    StatusCode::OK,
+                    "failed route {}",
+                    css_route
+                );
                 assert_eq!(
                     css_res.headers().get(header::CONTENT_TYPE).unwrap(),
                     "text/css; charset=utf-8"

@@ -2,23 +2,20 @@
 
 ## 1. Project Overview
 
-`web_checker` is a lightweight, single-binary Rust tool built around two modes from the same binary:
+`web_checker` is a lightweight, single-binary Rust local web server (`http://127.0.0.1:3000` by default) serving a unified dark-themed **Home** launcher (`/`) with direct access to:
 
-1. **Web Server Mode (default)**: Starts a local HTTP server (`http://127.0.0.1:3000` by default) serving a unified dark-themed **Home** launcher (`/`) with direct access to:
-   - **Link Desk (`/checker`)**: A personal dark-themed browser interface to check whether an HTTP/HTTPS URL is reachable (HTTP `2xx` within a 5-second timeout), with pinned sites, batch checking, and recent check history.
-   - **Prezzi Carburanti (`/fuel`)**: A dedicated, isolated module (`src/fuel/`) that fetches nearby Italian fuel prices based on a user-specified location (city, address, coordinates, or browser geolocation) using the official MIMIT Osservaprezzi Carburanti backend (`carburanti.mise.gov.it/ospzApi/search/zone`, powering `carburanti.mise.gov.it/ospzSearch`).
-2. **CLI Mode**: Passing a URL positional argument (`cargo run -- https://example.com`) runs a single reachability check in the terminal and exits with code `0` on success or `1` on failure.
+- **Link Desk (`/checker`)**: A personal dark-themed browser interface to check whether an HTTP/HTTPS URL is reachable (HTTP `2xx` within a 5-second timeout), with pinned sites, batch checking, and recent check history.
+- **Prezzi Carburanti (`/fuel`)**: A dedicated, isolated module (`src/fuel/`) that fetches nearby Italian fuel prices based on a user-specified location (city, address, coordinates, or browser geolocation) using the official MIMIT Osservaprezzi Carburanti backend (`carburanti.mise.gov.it/ospzApi/search/zone`, powering `carburanti.mise.gov.it/ospzSearch`).
 
 ---
 
 ## 2. Repository Structure
 
 - `Cargo.toml` / `Cargo.lock` — Package manifest and lockfile (Rust edition 2021). Uses `reqwest`, `hyper` (`0.14`), `tokio`, `serde`, `serde_json`, and `url`.
-- `src/main.rs` — Thin entrypoint that wires modules (`cli`, `rest`, `server`, plus feature modules via `#[path = "<feature>/src/mod.rs"]`), builds the Tokio runtime and shared `reqwest::Client`, and dispatches to web server or CLI mode.
+- `src/main.rs` — Thin entrypoint that wires modules (`rest`, `server`, plus feature modules via `#[path = "<feature>/src/mod.rs"]`), parses `--port` / `PORT` / `--help`, builds the Tokio runtime and shared `reqwest::Client`, and starts the web server.
 - `src/rest.rs` — Pure, feature-agnostic shared REST helper layer:
   - Reusable HTTP helpers (`MAX_BODY_BYTES`, `json_response`, `json_error_response`, `html_response`, `js_response`, `css_response`, `read_limited_body`, `query_param`, `health_response`, `not_found_response`) shared across all feature modules.
 - `src/server.rs` — Async `hyper` HTTP/1 web server, central router (`handle_request`, `run_server`), embedded `home.html`, `nav.js`, and shared stylesheets (`styles/base.css`, `styles/nav.css`, `styles/home.css`), plus offline end-to-end route tests.
-- `src/cli.rs` — CLI argument parsing (`Mode`, `parse_args`, `print_help`), one-shot terminal runner (`run_cli_check`), and CLI parsing unit tests.
 - `src/nav.js` — Shared, injectable navigation menu Web Component (`<app-nav>`) served at `/assets/nav.js`. Pure JS with zero embedded CSS (loads `/assets/nav.css` inside its Shadow DOM), single source of truth for `NAV_ITEMS`, automatic active-tab highlighting, and `slot="extra"`.
 - `src/home.html` — Pure semantic HTML Home launcher page served at `/` (links `/assets/base.css`, `/assets/home.css`, and `/assets/nav.js`).
 - `src/styles/` — Shared dedicated CSS stylesheets:
@@ -26,7 +23,7 @@
   - `src/styles/nav.css` — Dedicated stylesheet for `<app-nav>` Shadow DOM.
   - `src/styles/home.css` — Home launcher layout and card styles.
 - `src/web_checker/` — Self-contained feature module folder for URL reachability checking, split into `src/`, `style/`, and `template/`:
-  - `src/web_checker/src/mod.rs` — Module entrypoint re-exporting `build_http_client`, `check_url`, `serve_checker_page`, `serve_checker_css`, `handle_post_check`, and `handle_get_check`.
+  - `src/web_checker/src/mod.rs` — Module entrypoint re-exporting `build_http_client`, `serve_checker_page`, `serve_checker_css`, `handle_post_check`, and `handle_get_check`.
   - `src/web_checker/src/checker.rs` — Core URL reachability domain logic (`CheckResult`, `build_http_client`, `normalize_url`, `check_url`) and unit tests.
   - `src/web_checker/src/handlers.rs` — REST handlers for `/api/check` (POST/GET) built on top of `crate::rest`, plus `serve_checker_page` (`../template/index.html`) and `serve_checker_css` (`../style/checker.css`).
   - `src/web_checker/style/checker.css` — Dedicated stylesheet for **Link Desk** (`/assets/checker.css`).
@@ -141,9 +138,6 @@ cargo run
 cargo run -- --port 8080
 PORT=8080 cargo run
 
-# Run a one-shot CLI check
-cargo run -- https://example.com
-
 # Build and run all tests (works offline using Cargo.lock)
 cargo build --offline
 cargo test --offline
@@ -166,7 +160,7 @@ cargo clippy --all-targets --offline -- -D warnings
    - Always configure explicit network timeouts and cap incoming request body sizes to prevent resource exhaustion.
 3. **Idiomatic Ownership & Types**:
    - Prefer borrowed slices (`&str`, `&[T]`) over owned allocations (`String`, `Vec<T>`) in function parameters unless ownership is required.
-   - Model API payloads and CLI modes with strongly typed structs and enums (`serde::Serialize` / `Deserialize`) rather than ad-hoc string manipulation.
+   - Model API payloads and startup options with strongly typed structs and enums (`serde::Serialize` / `Deserialize`) rather than ad-hoc string manipulation.
 4. **Code Quality & Safety**:
    - Keep `unsafe` out of the codebase unless strictly necessary.
    - Keep code warning-free under `cargo build`, `cargo test`, and `cargo clippy --all-targets -- -D warnings`.
@@ -181,24 +175,22 @@ cargo clippy --all-targets --offline -- -D warnings
 1. **Single-Binary, Offline-Ready Packaging**:
    - All frontend assets (`src/home.html`, `src/nav.js`, `src/styles/*.css`, `src/web_checker/template/index.html`, `src/web_checker/style/checker.css`, `src/fuel/template/fuel.html`, `src/fuel/style/fuel.css`) are embedded with `include_str!(...)`. Do not depend on external CDNs, remote fonts, or a Node/npm build pipeline so the app runs offline as a standalone binary.
    - Prefer crates and features already present in `Cargo.lock` when possible so builds remain fast and reproducible in offline/sandboxed environments.
-2. **Preserve Dual-Mode Usability**:
-   - Keep both `cargo run` (web server) and `cargo run -- <URL>` (CLI check) working whenever modifying `parse_args` or `main`.
-3. **URL & Input Validation / Security**:
+2. **URL & Input Validation / Security**:
    - All URL-checker targets must pass through `normalize_url` before making outbound requests, permitting only `http` and `https` schemes.
    - Validate geographic coordinates (`lat` in `[-90, 90]`, `lng` in `[-180, 180]`, finite) and radius bounds (`1..=10` km) before calling upstream APIs.
    - Bind the local dev server to `127.0.0.1` by default so it is not unintentionally exposed to external networks.
-4. **Frontend Conventions (HTML, JS, CSS)**:
+3. **Frontend Conventions (HTML, JS, CSS)**:
    - **No Inline or Embedded CSS**: Never put `<style>` tags in HTML files, `style="..."` inline attributes, or CSS strings inside `.js` files. Place shared theme tokens and reusable component styles in `src/styles/base.css`, navigation styles in `src/styles/nav.css`, and feature-specific styles in `src/<feature>/style/<feature>.css`.
    - Keep the **personal dark theme** (`color-scheme: dark`, `#0c0e13` background, `#141720` elevated surfaces, warm amber `#f59e0b` and emerald `#10b981` accents, monospace metadata, and subtle radial glow) consistent across all pages, with aligned `820px` main containers.
    - **Unified Navigation**: Never hardcode page navigation menus inside individual HTML files. Always include `<script src="/assets/nav.js"></script>` in `<head>` and place `<app-nav></app-nav>` at the top of `<main class="container">` (optionally passing page-specific badges into `slot="extra"`). Register new pages once in `NAV_ITEMS` inside `src/nav.js`.
    - **Prevent XSS**: Never interpolate URLs, HTTP statuses, station names, addresses, or error messages into `innerHTML`. Build elements via `document.createElement` and assign text with `textContent`; only render clickable `<a>` links for `http://` or `https://` URLs with `rel="noopener noreferrer"`.
    - Keep `localStorage` keys versioned (`web_checker_history_v1`, `web_checker_pins_v1`, `web_checker_fuel_history_v1`) and wrap storage reads/writes in `try/catch` so private browsing or quota errors never break the UI.
-5. **Deterministic, Offline Tests**:
+4. **Deterministic, Offline Tests**:
    - Never write tests that depend on external websites or internet connectivity.
    - Parameterize external API base URLs (as in `FuelApiConfig`) and spin up an ephemeral local `hyper` mock server on `127.0.0.1:0` to verify full HTTP request/response flows offline.
    - Whenever UI text or routes checked by tests change (e.g. `/` vs `/checker` vs `/fuel` in `src/server.rs`), update the corresponding test assertions and re-run `cargo test --offline`.
-6. **Module Boundaries & Feature Isolation**:
-   - Keep `src/main.rs` as a thin entrypoint; put shared REST utilities in `src/rest.rs`, HTTP routing in `src/server.rs`, and CLI handling in `src/cli.rs`.
+5. **Module Boundaries & Feature Isolation**:
+   - Keep `src/main.rs` as a thin entrypoint; put shared REST utilities in `src/rest.rs` and HTTP routing in `src/server.rs`.
    - Organize every vertical feature in its own folder under `src/<feature>/` with three dedicated subfolders:
      - `src/<feature>/src/` — all Rust source files (`mod.rs`, domain logic/models/client, and `handlers.rs`), wired in `src/main.rs` via `#[path = "<feature>/src/mod.rs"] mod <feature>;`.
      - `src/<feature>/style/` — dedicated `.css` stylesheet(s) for that feature, embedded via `include_str!("../style/<feature>.css")` inside `handlers.rs` and served via `rest::css_response`.
@@ -245,6 +237,10 @@ cargo clippy --all-targets --offline -- -D warnings
    - Extracted `<app-nav>` Shadow DOM styles out of `src/nav.js` into `src/styles/nav.css`, loaded via `<link rel="stylesheet" href="/assets/nav.css">`.
    - Extracted page-specific styles into `src/styles/home.css`, `src/web_checker/style/checker.css`, and `src/fuel/style/fuel.css`, eliminating all `<style>` blocks from HTML templates and all CSS strings from JS.
    - Added `rest::css_response` (`text/css; charset=utf-8`), wired `/assets/*.css` routes in `src/server.rs`, and added automated assertions verifying every CSS route serves cleanly and no HTML/JS file contains embedded `<style>` blocks.
+
+7. **Removal of Legacy CLI Reachability Script (`src/cli.rs`, `src/main.rs`)**
+   - Deleted `src/cli.rs` and removed the one-shot CLI URL reachability mode (`Mode::CliCheck` / `run_cli_check`).
+   - Kept lightweight server startup option parsing (`--port`, `-p`, `PORT`, `--help`) directly in `src/main.rs` with unit tests, preserving the Home (`/`), Link Desk (`/checker`), and Prezzi Carburanti (`/fuel`) web pages unchanged.
 
 ### Standard Process for Implementing New Feature Pages/Modules
 
