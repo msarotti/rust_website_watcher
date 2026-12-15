@@ -1,11 +1,14 @@
-mod checker;
 mod cli;
+#[path = "fuel/src/mod.rs"]
+mod fuel;
 mod rest;
 mod server;
+#[path = "web_checker/src/mod.rs"]
+mod web_checker;
 
-use crate::checker::build_http_client;
 use crate::cli::{parse_args, print_help, run_cli_check, Mode};
 use crate::server::run_server;
+use crate::web_checker::build_http_client;
 use std::env;
 
 fn main() {

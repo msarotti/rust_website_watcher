@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prezzi Carburanti — web_checker</title>
+  <script src="/assets/nav.js"></script>
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --bg-glow-1: rgba(245, 158, 11, 0.10);
+      --bg-glow-2: rgba(16, 185, 129, 0.08);
+      --surface: #141720;
+      --surface-elevated: #1a1e2a;
+      --surface-hover: #212636;
+      --border: #252b3b;
+      --border-soft: rgba(255, 255, 255, 0.07);
+      --text: #f3f4f6;
+      --text-soft: #cbd5e1;
+      --text-muted: #8b95a7;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-ink: #14110b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-ring: rgba(245, 158, 11, 0.25);
+      --ok-bg: rgba(16, 185, 129, 0.11);
+      --ok-border: rgba(16, 185, 129, 0.34);
+      --ok-text: #6ee7b7;
+      --ok-dot: #10b981;
+      --err-bg: rgba(244, 63, 94, 0.11);
+      --err-border: rgba(244, 63, 94, 0.34);
+      --err-text: #fda4af;
+      --err-dot: #f43f5e;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(640px 340px at 15% -5%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(560px 360px at 90% 5%, var(--bg-glow-2), transparent 70%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 36px 18px 72px;
+      line-height: 1.55;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+    }
+
+    .source-badge {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .source-badge:hover {
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    /* Search form */
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .input-shell {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 6px 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-shell:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .input-prefix {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .input-shell input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 4px;
+      font-size: 15px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input-shell input::placeholder {
+      color: #5c667a;
+    }
+
+    .radius-select {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .radius-select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--accent-ink);
+      transition: background 0.15s, opacity 0.15s, transform 0.06s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-subtle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-elevated);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: #364057;
+      color: var(--text);
+    }
+
+    .btn-subtle:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(20, 17, 11, 0.25);
+      border-top-color: var(--accent-ink);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .btn.loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .controls-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .quick-cities {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .chip {
+      background: var(--bg);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+    }
+
+    /* Status / error banner */
+    .banner {
+      display: none;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .banner.visible {
+      display: block;
+    }
+
+    .banner.err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .banner.info {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-soft);
+    }
+
+    /* Summary & Filters */
+    .results-section {
+      display: none;
+    }
+
+    .results-section.visible {
+      display: block;
+    }
+
+    .summary-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .resolved-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .resolved-coords {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .latency-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-soft);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kpi-value.best {
+      color: var(--ok-text);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .pill-btn {
+      background: var(--bg);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill-btn:hover {
+      border-color: #364057;
+      color: var(--text);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    /* Station list */
+    .stations-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .station-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s;
+    }
+
+    .station-card:hover {
+      border-color: #354057;
+    }
+
+    .station-card.cheapest {
+      border-color: var(--ok-border);
+    }
+
+    .station-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .station-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .best-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .station-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .station-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .station-meta a {
+      color: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    .station-meta a:hover {
+      text-decoration: underline;
+    }
+
+    .distance-pill {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .fuels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .fuel-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .fuel-tile.cheapest-fuel {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .fuel-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .fuel-service {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .fuel-price {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .fuel-tile.cheapest-fuel .fuel-price {
+      color: var(--ok-text);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      padding: 24px 12px;
+      margin: 0;
+    }
+
+    /* Recent searches */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: #5c667a;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .search-row {
+        flex-direction: column;
+      }
+      .radius-select {
+        padding: 10px 12px;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <app-nav>
+      <a
+        slot="extra"
+        class="source-badge"
+        href="https://carburanti.mise.gov.it/ospzSearch"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Fonte: Osservaprezzi MIMIT ↗
+      </a>
+    </app-nav>
+
+    <header>
+      <div class="eyebrow">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>Osservaprezzi Carburanti · Ricerca di zona</span>
+      </div>
+      <h1>Prezzi Carburanti</h1>
+      <p class="subtitle">
+        Inserisci un comune, un indirizzo o coordinate geografiche per confrontare i distributori in zona tramite le API MIMIT.
+      </p>
+    </header>
+
+    <section class="card">
+      <form id="fuel-form" novalidate>
+        <div class="search-row">
+          <div class="input-shell">
+            <span class="input-prefix">POS</span>
+            <input
+              id="location-input"
+              type="text"
+              name="location"
+              placeholder="Es. Milano, Roma Termini oppure 41.9028, 12.4964"
+              autocomplete="street-address"
+              aria-label="Posizione da cercare"
+              required
+            />
+          </div>
+          <select id="radius-select" class="radius-select" aria-label="Raggio di ricerca">
+            <option value="1">1 km</option>
+            <option value="3">3 km</option>
+            <option value="5" selected>5 km</option>
+            <option value="10">10 km</option>
+          </select>
+          <button id="search-btn" class="btn" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-label">Cerca prezzi</span>
+          </button>
+        </div>
+
+        <div class="controls-footer">
+          <div class="quick-cities">
+            <span class="quick-label">Rapide:</span>
+            <button type="button" class="chip" data-city="Roma">Roma</button>
+            <button type="button" class="chip" data-city="Milano">Milano</button>
+            <button type="button" class="chip" data-city="Torino">Torino</button>
+            <button type="button" class="chip" data-city="Bologna">Bologna</button>
+            <button type="button" class="chip" data-city="Firenze">Firenze</button>
+            <button type="button" class="chip" data-city="Napoli">Napoli</button>
+          </div>
+          <button id="geo-btn" class="btn-subtle" type="button">Usa la mia posizione</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="status-banner" class="banner" role="status" aria-live="polite"></div>
+
+    <section id="results-section" class="results-section">
+      <div class="card">
+        <div class="summary-header">
+          <div>
+            <div id="resolved-title" class="resolved-title"></div>
+            <div id="resolved-coords" class="resolved-coords"></div>
+          </div>
+          <span id="latency-pill" class="latency-pill"></span>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="filter-bar">
+          <div class="filter-group" id="fuel-filter-group">
+            <span class="filter-label">Carburante:</span>
+            <button type="button" class="pill-btn active" data-fuel="all">Tutti</button>
+            <button type="button" class="pill-btn" data-fuel="benzina">Benzina</button>
+            <button type="button" class="pill-btn" data-fuel="gasolio">Gasolio</button>
+            <button type="button" class="pill-btn" data-fuel="gpl">GPL</button>
+            <button type="button" class="pill-btn" data-fuel="metano">Metano</button>
+          </div>
+          <div class="filter-group" id="service-filter-group">
+            <span class="filter-label">Servizio:</span>
+            <button type="button" class="pill-btn active" data-service="all">Tutti</button>
+            <button type="button" class="pill-btn" data-service="self">Self</button>
+            <button type="button" class="pill-btn" data-service="served">Servito</button>
+          </div>
+          <div class="filter-group" id="sort-group">
+            <span class="filter-label">Ordina:</span>
+            <button type="button" class="pill-btn active" data-sort="price">Prezzo</button>
+            <button type="button" class="pill-btn" data-sort="distance">Distanza</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="stations-list" class="stations-list"></div>
+    </section>
+
+    <section id="history-card" class="card" hidden>
+      <div class="history-header">
+        <h2 class="section-title">Ricerche recenti</h2>
+        <button id="clear-history-btn" class="btn-subtle" type="button">Pulisci</button>
+      </div>
+      <div id="history-chips" class="history-chips"></div>
+    </section>
+
+    <footer>Running locally in Rust · web_checker /fuel · Dati carburanti.mise.gov.it</footer>
+  </main>
+
+  <script>
+    const FUEL_HISTORY_KEY = "web_checker_fuel_history_v1";
+    const MAX_HISTORY = 8;
+
+    const form = document.getElementById("fuel-form");
+    const locationInput = document.getElementById("location-input");
+    const radiusSelect = document.getElementById("radius-select");
+    const searchBtn = document.getElementById("search-btn");
+    const searchBtnLabel = searchBtn.querySelector(".btn-label");
+    const geoBtn = document.getElementById("geo-btn");
+
+    const statusBanner = document.getElementById("status-banner");
+    const resultsSection = document.getElementById("results-section");
+    const resolvedTitle = document.getElementById("resolved-title");
+    const resolvedCoords = document.getElementById("resolved-coords");
+    const latencyPill = document.getElementById("latency-pill");
+    const kpiGrid = document.getElementById("kpi-grid");
+    const stationsList = document.getElementById("stations-list");
+
+    const historyCard = document.getElementById("history-card");
+    const historyChips = document.getElementById("history-chips");
+    const clearHistoryBtn = document.getElementById("clear-history-btn");
+
+    let lastData = null;
+    let activeFuel = "all";
+    let activeService = "all";
+    let activeSort = "price";
+    let historyItems = loadHistory();
+
+    renderHistory();
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(FUEL_HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      try {
+        localStorage.setItem(FUEL_HISTORY_KEY, JSON.stringify(items));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function addToHistory(query, radius) {
+      const label = query.trim();
+      if (!label) return;
+      historyItems = [
+        { query: label, radius },
+        ...historyItems.filter((item) => item.query.toLowerCase() !== label.toLowerCase())
+      ].slice(0, MAX_HISTORY);
+      saveHistory(historyItems);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyChips.replaceChildren();
+      if (historyItems.length === 0) {
+        historyCard.hidden = true;
+        return;
+      }
+      historyCard.hidden = false;
+      for (const item of historyItems) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = `${item.query} (${item.radius} km)`;
+        btn.addEventListener("click", () => {
+          locationInput.value = item.query;
+          radiusSelect.value = String(item.radius);
+          runSearch({ location: item.query, radius: item.radius });
+        });
+        historyChips.appendChild(btn);
+      }
+    }
+
+    clearHistoryBtn.addEventListener("click", () => {
+      historyItems = [];
+      saveHistory(historyItems);
+      renderHistory();
+    });
+
+    function showBanner(type, message) {
+      statusBanner.className = `banner visible ${type}`;
+      statusBanner.textContent = message;
+    }
+
+    function hideBanner() {
+      statusBanner.className = "banner";
+      statusBanner.textContent = "";
+    }
+
+    function setLoading(loading) {
+      searchBtn.disabled = loading;
+      geoBtn.disabled = loading;
+      searchBtn.classList.toggle("loading", loading);
+      searchBtnLabel.textContent = loading ? "Ricerca..." : "Cerca prezzi";
+    }
+
+    function formatPrice(value) {
+      if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+      return `${value.toFixed(3).replace(".", ",")} €`;
+    }
+
+    function formatDistance(km) {
+      if (typeof km !== "number" || !Number.isFinite(km)) return "Distanza n/d";
+      if (km < 1) return `${Math.round(km * 1000)} m`;
+      return `${km.toFixed(2).replace(".", ",")} km`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return iso;
+      return date.toLocaleString("it-IT", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function matchesFuelFilter(fuelName, filter) {
+      if (filter === "all") return true;
+      const lower = (fuelName || "").toLowerCase();
+      if (filter === "gasolio") return lower.includes("gasolio") || lower.includes("diesel");
+      return lower.includes(filter);
+    }
+
+    function matchesServiceFilter(isSelf, filter) {
+      if (filter === "all") return true;
+      if (filter === "self") return Boolean(isSelf);
+      if (filter === "served") return !Boolean(isSelf);
+      return true;
+    }
+
+    function renderKpis(filteredStations, summary) {
+      kpiGrid.replaceChildren();
+      const entries = [
+        { label: "Impianti", value: String(filteredStations.length), best: false },
+        { label: "Min Benzina", value: formatPrice(summary.lowest_benzina), best: summary.lowest_benzina != null },
+        { label: "Min Gasolio", value: formatPrice(summary.lowest_gasolio), best: summary.lowest_gasolio != null },
+        { label: "Min GPL", value: formatPrice(summary.lowest_gpl), best: summary.lowest_gpl != null },
+        { label: "Min Metano", value: formatPrice(summary.lowest_metano), best: summary.lowest_metano != null }
+      ];
+
+      for (const entry of entries) {
+        const box = document.createElement("div");
+        box.className = "kpi-box";
+
+        const label = document.createElement("div");
+        label.className = "kpi-label";
+        label.textContent = entry.label;
+
+        const val = document.createElement("div");
+        val.className = entry.best ? "kpi-value best" : "kpi-value";
+        val.textContent = entry.value;
+
+        box.append(label, val);
+        kpiGrid.appendChild(box);
+      }
+    }
+
+    function renderStations() {
+      if (!lastData) return;
+
+      const filtered = [];
+      for (const station of lastData.stations || []) {
+        const fuels = (station.fuels || [])
+          .filter((f) => matchesFuelFilter(f.name, activeFuel))
+          .filter((f) => matchesServiceFilter(f.is_self, activeService))
+          .slice()
+          .sort((a, b) => a.price - b.price);
+
+        if (fuels.length > 0) {
+          filtered.push({
+            ...station,
+            fuels,
+            filteredMinPrice: fuels[0].price
+          });
+        }
+      }
+
+      filtered.sort((a, b) => {
+        if (activeSort === "distance") {
+          const da = a.distance_km ?? Number.POSITIVE_INFINITY;
+          const db = b.distance_km ?? Number.POSITIVE_INFINITY;
+          if (da !== db) return da - db;
+          return a.filteredMinPrice - b.filteredMinPrice;
+        }
+        if (a.filteredMinPrice !== b.filteredMinPrice) {
+          return a.filteredMinPrice - b.filteredMinPrice;
+        }
+        return (a.distance_km ?? Number.POSITIVE_INFINITY) - (b.distance_km ?? Number.POSITIVE_INFINITY);
+      });
+
+      renderKpis(filtered, lastData.summary || {});
+      stationsList.replaceChildren();
+
+      if (filtered.length === 0) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const p = document.createElement("p");
+        p.className = "empty-state";
+        p.textContent = "Nessun distributore trovato con i filtri selezionati. Prova ad ampliare il raggio o rimuovere un filtro.";
+        card.appendChild(p);
+        stationsList.appendChild(card);
+        return;
+      }
+
+      const globalMinPrice = Math.min(...filtered.map((s) => s.filteredMinPrice));
+
+      for (const station of filtered) {
+        const isBestStation = station.filteredMinPrice === globalMinPrice;
+        const card = document.createElement("article");
+        card.className = isBestStation ? "station-card cheapest" : "station-card";
+
+        const top = document.createElement("div");
+        top.className = "station-top";
+
+        const left = document.createElement("div");
+        const titleRow = document.createElement("div");
+        titleRow.className = "station-title-row";
+
+        const brand = document.createElement("span");
+        brand.className = "brand-badge";
+        brand.textContent = station.brand || "Impianto";
+
+        const name = document.createElement("h3");
+        name.className = "station-name";
+        name.textContent = station.name || "Distributore";
+
+        titleRow.append(brand, name);
+
+        if (isBestStation) {
+          const best = document.createElement("span");
+          best.className = "best-badge";
+          best.textContent = "Miglior prezzo";
+          titleRow.appendChild(best);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "station-meta";
+
+        if (station.address) {
+          const addr = document.createElement("span");
+          addr.textContent = station.address;
+          meta.appendChild(addr);
+        }
+
+        if (typeof station.lat === "number" && typeof station.lng === "number") {
+          const mapLink = document.createElement("a");
+          mapLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(station.lat)}&mlon=${encodeURIComponent(station.lng)}#map=16/${encodeURIComponent(station.lat)}/${encodeURIComponent(station.lng)}`;
+          mapLink.target = "_blank";
+          mapLink.rel = "noopener noreferrer";
+          mapLink.textContent = "Apri mappa ↗";
+          meta.appendChild(mapLink);
+        }
+
+        if (station.updated_at) {
+          const updated = document.createElement("span");
+          updated.textContent = `Aggiornato: ${formatDate(station.updated_at)}`;
+          meta.appendChild(updated);
+        }
+
+        left.append(titleRow, meta);
+
+        const dist = document.createElement("span");
+        dist.className = "distance-pill";
+        dist.textContent = formatDistance(station.distance_km);
+
+        top.append(left, dist);
+
+        const fuelsGrid = document.createElement("div");
+        fuelsGrid.className = "fuels-grid";
+
+        for (const fuel of station.fuels) {
+          const tile = document.createElement("div");
+          const isCheapestFuel = fuel.price === globalMinPrice;
+          tile.className = isCheapestFuel ? "fuel-tile cheapest-fuel" : "fuel-tile";
+
+          const fuelInfo = document.createElement("div");
+          const fuelName = document.createElement("div");
+          fuelName.className = "fuel-name";
+          fuelName.textContent = fuel.name;
+
+          const fuelService = document.createElement("div");
+          fuelService.className = "fuel-service";
+          fuelService.textContent = fuel.is_self ? "Self-service" : "Servito";
+
+          fuelInfo.append(fuelName, fuelService);
+
+          const priceEl = document.createElement("div");
+          priceEl.className = "fuel-price";
+          priceEl.textContent = formatPrice(fuel.price);
+
+          tile.append(fuelInfo, priceEl);
+          fuelsGrid.appendChild(tile);
+        }
+
+        card.append(top, fuelsGrid);
+        stationsList.appendChild(card);
+      }
+    }
+
+    async function runSearch(payload) {
+      hideBanner();
+      setLoading(true);
+      try {
+        const res = await fetch("/api/fuel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          resultsSection.classList.remove("visible");
+          showBanner("err", data.error || `Errore nella richiesta (HTTP ${res.status}).`);
+          return;
+        }
+
+        lastData = data;
+        resolvedTitle.textContent = data.resolved_location || data.query;
+        resolvedCoords.textContent = `Centro: ${data.center.lat.toFixed(5)}, ${data.center.lng.toFixed(5)} · Raggio: ${data.radius_km} km`;
+        latencyPill.textContent = `${data.elapsed_ms} ms`;
+        resultsSection.classList.add("visible");
+
+        if (payload.location) {
+          addToHistory(payload.location, data.radius_km);
+        }
+
+        renderStations();
+      } catch (err) {
+        resultsSection.classList.remove("visible");
+        showBanner("err", `Errore di rete verso il server locale: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const location = locationInput.value.trim();
+      const radius = Number(radiusSelect.value) || 5;
+      if (!location) {
+        showBanner("err", "Inserisci una città, un indirizzo oppure coordinate 'lat, lng'.");
+        locationInput.focus();
+        return;
+      }
+      runSearch({ location, radius });
+    });
+
+    document.querySelectorAll(".chip[data-city]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const city = btn.getAttribute("data-city");
+        const radius = Number(radiusSelect.value) || 5;
+        locationInput.value = city;
+        runSearch({ location: city, radius });
+      });
+    });
+
+    geoBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showBanner("err", "Geolocalizzazione non supportata da questo browser.");
+        return;
+      }
+      showBanner("info", "Rilevamento della posizione attuale in corso...");
+      geoBtn.disabled = true;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lng = Number(pos.coords.longitude.toFixed(5));
+          const radius = Number(radiusSelect.value) || 5;
+          locationInput.value = `${lat}, ${lng}`;
+          runSearch({ lat, lng, location: `${lat}, ${lng}`, radius });
+        },
+        (err) => {
+          geoBtn.disabled = false;
+          showBanner("err", `Impossibile ottenere la posizione: ${err.message}`);
+        },
+        { enableHighAccuracy: false, timeout: 8000 }
+      );
+    });
+
+    function bindFilterGroup(groupId, attr, onChange) {
+      const group = document.getElementById(groupId);
+      group.addEventListener("click", (event) => {
+        const btn = event.target.closest("button[data-" + attr + "]");
+        if (!btn) return;
+        group.querySelectorAll(".pill-btn").forEach((el) => el.classList.remove("active"));
+        btn.classList.add("active");
+        onChange(btn.getAttribute("data-" + attr));
+        renderStations();
+      });
+    }
+
+    bindFilterGroup("fuel-filter-group", "fuel", (val) => { activeFuel = val; });
+    bindFilterGroup("service-filter-group", "service", (val) => { activeService = val; });
+    bindFilterGroup("sort-group", "sort", (val) => { activeSort = val; });
+  </script>
+</body>
+</html>

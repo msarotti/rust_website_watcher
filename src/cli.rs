@@ -1,4 +1,4 @@
-use crate::checker::check_url;
+use crate::web_checker::check_url;
 use reqwest::Client;
 use std::env;
 
@@ -72,8 +72,12 @@ fn parse_args_with_default_port(args: &[String], default_port: u16) -> Result<Mo
 pub fn print_help() {
     println!("web_checker — Check if a URL is reachable via browser UI or CLI\n");
     println!("USAGE:");
-    println!("  web_checker                   Start the web server (default: http://127.0.0.1:3000)");
-    println!("  web_checker --port <PORT>     Start the web server on a custom port (or set PORT env)");
+    println!(
+        "  web_checker                   Start the web server (default: http://127.0.0.1:3000)"
+    );
+    println!(
+        "  web_checker --port <PORT>     Start the web server on a custom port (or set PORT env)"
+    );
     println!("  web_checker <URL>             Check a single URL directly from the command line");
     println!("  web_checker --help            Show this help message");
 }
@@ -114,9 +118,8 @@ mod tests {
 
     #[test]
     fn parses_port_flags() {
-        let mode =
-            parse_args_with_default_port(&to_args(&["web_checker", "--port", "8080"]), 3000)
-                .unwrap();
+        let mode = parse_args_with_default_port(&to_args(&["web_checker", "--port", "8080"]), 3000)
+            .unwrap();
         assert_eq!(mode, Mode::Serve { port: 8080 });
 
         let mode_eq =
@@ -135,8 +138,8 @@ mod tests {
             }
         );
 
-        let help = parse_args_with_default_port(&to_args(&["web_checker", "--help"]), 3000)
-            .unwrap();
+        let help =
+            parse_args_with_default_port(&to_args(&["web_checker", "--help"]), 3000).unwrap();
         assert_eq!(help, Mode::Help);
     }
 

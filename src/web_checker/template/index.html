@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Link Desk — Personal Web Checker</title>
+  <script src="/assets/nav.js"></script>
   <style>
     :root {
       --bg: #0c0e13;
@@ -55,13 +56,13 @@
       color: var(--text);
       display: flex;
       justify-content: center;
-      padding: 40px 18px 72px;
+      padding: 36px 18px 72px;
       line-height: 1.55;
     }
 
     .container {
       width: 100%;
-      max-width: 720px;
+      max-width: 820px;
     }
 
     /* Header */
@@ -116,7 +117,6 @@
       border: 1px solid var(--border);
       padding: 6px 10px;
       border-radius: 999px;
-      margin-top: 6px;
     }
 
     kbd {
@@ -619,6 +619,13 @@
 </head>
 <body>
   <main class="container">
+    <app-nav>
+      <div slot="extra" class="shortcut-pill" title="Press slash to focus the URL box">
+        <span>Focus</span>
+        <kbd>/</kbd>
+      </div>
+    </app-nav>
+
     <header>
       <div>
         <div class="greeting-row">
@@ -627,10 +634,6 @@
         </div>
         <h1>Link Desk</h1>
         <p class="subtitle">Your personal dark-mode corner to check if a site is awake and responding.</p>
-      </div>
-      <div class="shortcut-pill" title="Press slash to focus the URL box">
-        <span>Focus</span>
-        <kbd>/</kbd>
       </div>
     </header>
 
