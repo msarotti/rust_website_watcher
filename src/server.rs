@@ -9,6 +9,9 @@ use std::net::SocketAddr;
 
 const HOME_HTML: &str = include_str!("home.html");
 const NAV_JS: &str = include_str!("nav.js");
+const BASE_CSS: &str = include_str!("styles/base.css");
+const NAV_CSS: &str = include_str!("styles/nav.css");
+const HOME_CSS: &str = include_str!("styles/home.css");
 
 pub async fn handle_request(
     req: Request<Body>,
@@ -24,6 +27,16 @@ pub async fn handle_request(
         (&Method::GET, "/fuel") | (&Method::GET, "/fuel/") => fuel::serve_fuel_page(),
 
         (&Method::GET, "/assets/nav.js") => rest::js_response(NAV_JS),
+
+        (&Method::GET, "/assets/base.css") => rest::css_response(BASE_CSS),
+
+        (&Method::GET, "/assets/nav.css") => rest::css_response(NAV_CSS),
+
+        (&Method::GET, "/assets/home.css") => rest::css_response(HOME_CSS),
+
+        (&Method::GET, "/assets/checker.css") => web_checker::serve_checker_css(),
+
+        (&Method::GET, "/assets/fuel.css") => fuel::serve_fuel_css(),
 
         (&Method::GET, "/health") => rest::health_response(),
 
@@ -118,8 +131,11 @@ mod tests {
             let home_str = String::from_utf8(home_bytes.to_vec()).unwrap();
             assert!(home_str.contains(r#"href="/checker""#));
             assert!(home_str.contains(r#"href="/fuel""#));
+            assert!(home_str.contains("/assets/base.css"));
+            assert!(home_str.contains("/assets/home.css"));
             assert!(home_str.contains("/assets/nav.js"));
             assert!(home_str.contains("<app-nav"));
+            assert!(!home_str.contains("<style"));
 
             // 1b. GET /checker serves the embedded Link Desk HTML page with unified nav
             let html_res = handle_request(
@@ -136,10 +152,13 @@ mod tests {
             let html_bytes = hyper::body::to_bytes(html_res.into_body()).await.unwrap();
             let html_str = String::from_utf8(html_bytes.to_vec()).unwrap();
             assert!(html_str.contains("Link Desk"));
+            assert!(html_str.contains("/assets/base.css"));
+            assert!(html_str.contains("/assets/checker.css"));
             assert!(html_str.contains("/assets/nav.js"));
             assert!(html_str.contains("<app-nav"));
+            assert!(!html_str.contains("<style"));
 
-            // 1c. GET /assets/nav.js serves the shared navigation component
+            // 1c. GET /assets/nav.js serves the shared navigation component without embedded CSS
             let nav_res = handle_request(
                 Request::builder()
                     .method(Method::GET)
@@ -158,8 +177,69 @@ mod tests {
             let nav_bytes = hyper::body::to_bytes(nav_res.into_body()).await.unwrap();
             let nav_str = String::from_utf8(nav_bytes.to_vec()).unwrap();
             assert!(nav_str.contains("customElements.define(\"app-nav\""));
+            assert!(nav_str.contains("\"/assets/nav.css\""));
+            assert!(!nav_str.contains("createElement(\"style\")"));
             assert!(nav_str.contains("\"/checker\""));
             assert!(nav_str.contains("\"/fuel\""));
+
+            // 1d. GET /assets/*.css serves all dedicated stylesheets
+            for css_route in [
+                "/assets/base.css",
+                "/assets/nav.css",
+                "/assets/home.css",
+                "/assets/checker.css",
+                "/assets/fuel.css",
+            ] {
+                let css_res = handle_request(
+                    Request::builder()
+                        .method(Method::GET)
+                        .uri(css_route)
+                        .body(Body::empty())
+                        .unwrap(),
+                    client.clone(),
+                )
+                .await
+                .unwrap();
+                assert_eq!(
+                    css_res.status(),
+                    StatusCode::OK,
+                    "failed route {}",
+                    css_route
+                );
+                assert_eq!(
+                    css_res.headers().get(header::CONTENT_TYPE).unwrap(),
+                    "text/css; charset=utf-8"
+                );
+                let css_bytes = hyper::body::to_bytes(css_res.into_body()).await.unwrap();
+                assert!(!css_bytes.is_empty(), "empty stylesheet {}", css_route);
+            }
+
+            // 1d. GET /assets/*.css serves all dedicated stylesheets
+            for css_route in [
+                "/assets/base.css",
+                "/assets/nav.css",
+                "/assets/home.css",
+                "/assets/checker.css",
+                "/assets/fuel.css",
+            ] {
+                let css_res = handle_request(
+                    Request::builder()
+                        .method(Method::GET)
+                        .uri(css_route)
+                        .body(Body::empty())
+                        .unwrap(),
+                    client.clone(),
+                )
+                .await
+                .unwrap();
+                assert_eq!(css_res.status(), StatusCode::OK, "failed route {}", css_route);
+                assert_eq!(
+                    css_res.headers().get(header::CONTENT_TYPE).unwrap(),
+                    "text/css; charset=utf-8"
+                );
+                let css_bytes = hyper::body::to_bytes(css_res.into_body()).await.unwrap();
+                assert!(!css_bytes.is_empty(), "empty stylesheet {}", css_route);
+            }
 
             // 2. POST /api/check against reachable local endpoint
             let ok_url = format!("http://{}/ok", mock_addr);
@@ -221,8 +301,11 @@ mod tests {
                 .unwrap();
             let fuel_html_str = String::from_utf8(fuel_html_bytes.to_vec()).unwrap();
             assert!(fuel_html_str.contains("Prezzi Carburanti"));
+            assert!(fuel_html_str.contains("/assets/base.css"));
+            assert!(fuel_html_str.contains("/assets/fuel.css"));
             assert!(fuel_html_str.contains("/assets/nav.js"));
             assert!(fuel_html_str.contains("<app-nav"));
+            assert!(!fuel_html_str.contains("<style"));
 
             // 6. POST /api/fuel with invalid JSON returns 400
             let bad_fuel_req = Request::builder()

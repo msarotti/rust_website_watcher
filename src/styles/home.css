@@ -1,0 +1,170 @@
+:root {
+  --bg-glow-1: rgba(245, 158, 11, 0.11);
+  --bg-glow-2: rgba(16, 185, 129, 0.09);
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --radius: 18px;
+  --shadow: 0 14px 40px rgba(0, 0, 0, 0.44), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+body {
+  background-image:
+    radial-gradient(660px 360px at 18% -5%, var(--bg-glow-1), transparent 70%),
+    radial-gradient(580px 360px at 88% 10%, var(--bg-glow-2), transparent 70%);
+}
+
+header {
+  text-align: center;
+  margin-bottom: 34px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+h1 {
+  margin-bottom: 10px;
+  font-size: 36px;
+  font-weight: 750;
+}
+
+.subtitle {
+  margin: 0 auto;
+  max-width: 520px;
+  font-size: 15.5px;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  transition: border-color 0.16s, transform 0.12s, background 0.16s;
+}
+
+.tool-card:hover {
+  background: var(--surface-elevated);
+  border-color: rgba(245, 158, 11, 0.45);
+  transform: translateY(-2px);
+}
+
+.tool-card.fuel-card:hover {
+  border-color: var(--ok-border);
+}
+
+.card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.route-pill {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent-hover);
+  background: var(--accent-soft);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.fuel-card .route-pill {
+  color: var(--ok-text);
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+
+.icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.card-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 11px;
+  text-decoration: none;
+  font-size: 14.5px;
+  font-weight: 650;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transition: background 0.15s, transform 0.06s;
+}
+
+.btn-link:hover {
+  background: var(--accent-hover);
+}
+
+.btn-link:active {
+  transform: translateY(1px);
+}
+
+.fuel-card .btn-link {
+  background: #10b981;
+  color: #062118;
+}
+
+.fuel-card .btn-link:hover {
+  background: #34d399;
+}
+
+footer {
+  margin-top: 28px;
+}
+
+@media (max-width: 640px) {
+  h1 {
+    font-size: 28px;
+  }
+
+  .actions-grid {
+    grid-template-columns: 1fr;
+  }
+}

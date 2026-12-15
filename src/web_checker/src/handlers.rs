@@ -5,6 +5,7 @@ use reqwest::Client;
 use serde::Deserialize;
 
 const INDEX_HTML: &str = include_str!("../template/index.html");
+const CHECKER_CSS: &str = include_str!("../style/checker.css");
 
 #[derive(Debug, Deserialize)]
 struct CheckRequest {
@@ -25,6 +26,10 @@ fn error_result(status_text: &str, error: String) -> CheckResult {
 
 pub fn serve_checker_page() -> Response<Body> {
     rest::html_response(INDEX_HTML)
+}
+
+pub fn serve_checker_css() -> Response<Body> {
+    rest::css_response(CHECKER_CSS)
 }
 
 pub async fn handle_post_check(body: Body, client: &Client) -> Response<Body> {

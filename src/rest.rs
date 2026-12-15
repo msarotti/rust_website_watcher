@@ -41,6 +41,15 @@ pub fn js_response(js: &'static str) -> Response<Body> {
         .unwrap()
 }
 
+pub fn css_response(css: &'static str) -> Response<Body> {
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "text/css; charset=utf-8")
+        .header(header::CACHE_CONTROL, "no-cache")
+        .body(Body::from(css))
+        .unwrap()
+}
+
 pub fn query_param(query: Option<&str>, name: &str) -> Option<String> {
     url::form_urlencoded::parse(query.unwrap_or("").as_bytes())
         .find(|(key, _)| key == name)

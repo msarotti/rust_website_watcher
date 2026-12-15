@@ -5,9 +5,14 @@ use hyper::{Body, Response, StatusCode};
 use reqwest::Client;
 
 const FUEL_HTML: &str = include_str!("../template/fuel.html");
+const FUEL_CSS: &str = include_str!("../style/fuel.css");
 
 pub fn serve_fuel_page() -> Response<Body> {
     rest::html_response(FUEL_HTML)
+}
+
+pub fn serve_fuel_css() -> Response<Body> {
+    rest::css_response(FUEL_CSS)
 }
 
 pub async fn handle_post_fuel(body: Body, client: &Client) -> Response<Body> {
