@@ -4,6 +4,8 @@ mod rest;
 mod server;
 #[path = "web_checker/src/mod.rs"]
 mod web_checker;
+#[path = "keep/src/mod.rs"]
+mod keep;
 
 use crate::server::run_server;
 use crate::web_checker::build_http_client;

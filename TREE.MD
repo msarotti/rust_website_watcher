@@ -24,6 +24,10 @@ This file provides an overview of the project's directory structure and the purp
     │   ├── src          # Web checker logic (checker, handlers)
     │   ├── style        # Web checker-specific CSS
     │   └── template     # Web checker HTML templates
+    ├── keep             # Keep module/sub-project
+    │   ├── src          # Keep logic (handlers)
+    │   ├── style        # Keep-specific CSS
+    │   └── template     # Keep HTML templates
     ├── home.html        # Main HTML entry point
     ├── main.rs          # Main application entry point
     ├── nav.js           # Navigation JavaScript logic
@@ -63,3 +67,9 @@ A dedicated module for the "web checker" functionality.
 - **src/**: Contains the core logic for performing web checks, including specialized handlers and the checker engine.
 - **style/**: CSS specific to the web checker component.
 - **template/**: HTML templates for the web checker interface.
+
+#### Keep Module (`src/keep/`)
+A dedicated module for the "keep" functionality.
+- **src/**: Contains the backend logic for the keep component.
+- **style/**: CSS specific to the keep component.
+- **template/**: HTML templates specifically for the keep component.

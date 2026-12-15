@@ -2,7 +2,8 @@
   const NAV_ITEMS = [
     { href: "/", label: "Home", aliases: ["/index.html"] },
     { href: "/checker", label: "Link Desk", aliases: ["/checker/"] },
-    { href: "/fuel", label: "Prezzi Carburanti", aliases: ["/fuel/"] }
+    { href: "/fuel", label: "Prezzi Carburanti", aliases: ["/fuel/"] },
+    { href: "/keep", label: "Keep", aliases: ["/keep/"] }
   ];
 
   const NAV_STYLESHEET_HREF = "/assets/nav.css";

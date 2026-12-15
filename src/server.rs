@@ -1,6 +1,7 @@
 use crate::fuel;
 use crate::rest;
 use crate::web_checker;
+use crate::keep;
 use hyper::service::{make_service_fn, service_fn};
 use hyper::{Body, Method, Request, Response, Server};
 use reqwest::Client;
@@ -53,6 +54,10 @@ pub async fn handle_request(
         (&Method::POST, "/api/fuel") => fuel::handle_post_fuel(req.into_body(), &client).await,
 
         (&Method::GET, "/api/fuel") => fuel::handle_get_fuel(req.uri().query(), &client).await,
+
+        (&Method::GET, "/keep") | (&Method::GET, "/keep/") => keep::serve_keep_page(),
+
+        (&Method::GET, "/assets/keep.css") => keep::serve_keep_css(),
 
         _ => rest::not_found_response(),
     };
