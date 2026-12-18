@@ -7,10 +7,11 @@
     <link rel="stylesheet" href="/assets/base.css">
     <link rel="stylesheet" href="/assets/nav.css">
     <link rel="stylesheet" href="/assets/keep.css">
-    <app-nav></app-nav>
 </head>
 <body>
-    <main class="keep-container">
+    <main class="container">
+        <app-nav></app-nav>
+        <div class="keep-container">
         <h1>My Thoughts</h1>
         <p class="subtitle">Write down what's on your mind.</p>
         <form class="keep-form">
@@ -19,6 +20,7 @@
                 <button type="button" id="save-button">Save (Not implemented)</button>
             </div>
         </form>
+        </div>
     </main>
     <script src="/assets/nav.js"></script>
 </body>
